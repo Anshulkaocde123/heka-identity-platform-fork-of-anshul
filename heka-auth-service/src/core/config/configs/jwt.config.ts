@@ -12,10 +12,9 @@ export enum JwtConfigKeys {
 export const jwtConfigDefaults = {
   issuer: 'Heka',
   audience: 'Heka Identity Service',
-  secret: 'test',
   accessExpiry: 60 * 60, // 1h
   refreshExpiry: 86400, // 24h
-  demoUserTokenExpiry: 1000 * 24 * 60 * 60 * 30 * 12, // ~1 years validity for Demo User
+  demoUserTokenExpiry: 365 * 24 * 60 * 60, // ~1 year in seconds (31,536,000s)
 }
 
 export class JwtConfig {
@@ -43,7 +42,16 @@ export class JwtConfig {
     const env = configuration ?? process.env
     this.issuer = env[JwtConfigKeys.issuer] || jwtConfigDefaults.issuer
     this.audience = env[JwtConfigKeys.audience] || jwtConfigDefaults.audience
-    this.secret = env[JwtConfigKeys.secret] || jwtConfigDefaults.secret
+
+    const secret = env[JwtConfigKeys.secret]
+    if (!secret) {
+      throw new Error(
+        'JWT_SECRET environment variable is required. ' +
+          'Refusing to start with no secret configured. ' +
+          'Please set JWT_SECRET to a strong, random value.',
+      )
+    }
+    this.secret = secret
 
     this.accessExpiry = env[JwtConfigKeys.accessExpiry]
       ? parseInt(env[JwtConfigKeys.accessExpiry])
